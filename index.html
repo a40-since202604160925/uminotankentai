@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="うみたんけん" />
+<title>うみのいきものたんけんたい</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  font-family: 'Nunito', sans-serif;
+  min-height: 100vh;
+  background: linear-gradient(180deg, #062f55 0%, #0b5e8e 25%, #1388c2 55%, #39b8e0 85%, #7dd4ef 100%);
+  overflow-x: hidden;
+}
+
+/* ---- 泡 ---- */
+.bubbles { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.bubble {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.35), rgba(255,255,255,0.05));
+  border: 1px solid rgba(255,255,255,0.2);
+  animation: floatUp linear infinite;
+}
+@keyframes floatUp {
+  0%   { transform: translateY(105vh) scale(1);   opacity: 0; }
+  10%  { opacity: 0.7; }
+  90%  { opacity: 0.5; }
+  100% { transform: translateY(-10vh) scale(1.1); opacity: 0; }
+}
+
+/* ---- レイアウト ---- */
+#app { position: relative; z-index: 1; max-width: 540px; margin: 0 auto; padding: 32px 16px 60px; }
+
+/* ---- タイトル ---- */
+.title-area { text-align: center; margin-bottom: 28px; }
+.fish-deco { font-size: 48px; display: block; margin-bottom: 6px; animation: wiggle 2.5s ease-in-out infinite; }
+@keyframes wiggle { 0%,100%{transform:rotate(-8deg) scale(1);} 50%{transform:rotate(8deg) scale(1.08);} }
+.title-main { font-size: 26px; font-weight: 800; color: #fff; text-shadow: 0 2px 16px rgba(0,0,0,0.35); line-height: 1.25; }
+.title-sub  { font-size: 14px; color: rgba(255,255,255,0.8); font-weight: 600; margin-top: 4px; }
+
+/* ---- 検索ボックス ---- */
+.search-wrap { margin-bottom: 14px; }
+.search-box {
+  display: flex; gap: 8px;
+  background: rgba(255,255,255,0.18);
+  backdrop-filter: blur(12px);
+  border-radius: 50px;
+  padding: 6px 6px 6px 18px;
+  border: 2px solid rgba(255,255,255,0.35);
+}
+.search-input {
+  flex: 1; background: none; border: none; outline: none;
+  font-size: 16px; color: #fff;
+  font-family: 'Nunito', sans-serif; font-weight: 600;
+}
+.search-input::placeholder { color: rgba(255,255,255,0.55); font-size: 14px; }
+.search-btn {
+  background: #fff; border: none; border-radius: 50px;
+  padding: 10px 18px; font-size: 14px; font-weight: 700; color: #0a6fa8;
+  cursor: pointer; font-family: 'Nunito', sans-serif;
+  transition: transform .15s, box-shadow .15s;
+  white-space: nowrap;
+}
+.search-btn:active { transform: scale(0.94); }
+
+/* ---- チップ ---- */
+.chip-section { margin-bottom: 20px; }
+.chip-label { font-size: 12px; color: rgba(255,255,255,0.7); font-weight: 700; margin-bottom: 7px; padding-left: 4px; letter-spacing: .04em; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip {
+  background: rgba(255,255,255,0.18);
+  border: 1.5px solid rgba(255,255,255,0.38);
+  color: #fff; border-radius: 50px;
+  padding: 6px 13px; font-size: 13px; font-weight: 700;
+  cursor: pointer; font-family: 'Nunito', sans-serif;
+  transition: background .15s, transform .1s;
+  user-select: none;
+}
+.chip:active { background: rgba(255,255,255,0.38); transform: scale(0.95); }
+.chip.active { background: rgba(255,255,255,0.45); border-color: #fff; }
+
+/* ---- 結果エリア ---- */
+.result-count {
+  text-align: center; color: rgba(255,255,255,0.9);
+  font-size: 14px; font-weight: 700; margin-bottom: 14px;
+  background: rgba(255,255,255,0.12); border-radius: 12px; padding: 8px 12px;
+  display: none;
+}
+.no-result {
+  text-align: center; color: rgba(255,255,255,0.9);
+  background: rgba(255,255,255,0.14); border-radius: 18px;
+  padding: 28px 16px; display: none;
+  font-size: 15px; font-weight: 700; line-height: 1.7;
+}
+
+/* ---- カード ---- */
+.creature-card {
+  background: rgba(255,255,255,0.94);
+  border-radius: 22px; overflow: hidden;
+  margin-bottom: 18px;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.22);
+  animation: cardIn .4s cubic-bezier(.22,.68,0,1.2);
+}
+@keyframes cardIn { from{opacity:0;transform:translateY(18px) scale(.97);} to{opacity:1;transform:none;} }
+
+.creature-img-wrap {
+  width: 100%; height: 200px;
+  background: linear-gradient(135deg, #a8def0, #d0eef9);
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+}
+.creature-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.creature-emoji-bg { font-size: 90px; line-height: 1; }
+.img-loading {
+  position: absolute; inset: 0; display: flex; align-items: center;
+  justify-content: center; font-size: 90px;
+  background: linear-gradient(135deg, #a8def0, #d0eef9);
+}
+.img-credit {
+  position: absolute; bottom: 5px; right: 8px;
+  font-size: 10px; color: rgba(255,255,255,0.75);
+  background: rgba(0,0,0,0.28); padding: 2px 6px; border-radius: 5px;
+  font-family: 'Nunito', sans-serif;
+}
+.category-badge {
+  position: absolute; top: 10px; left: 10px;
+  font-size: 11px; font-weight: 700; color: #fff;
+  background: rgba(10,63,107,0.7); padding: 3px 9px;
+  border-radius: 50px; backdrop-filter: blur(4px);
+}
+
+.creature-info { padding: 14px 16px 18px; }
+.creature-name    { font-size: 20px; font-weight: 800; color: #0a3d6b; margin-bottom: 2px; }
+.creature-name-en { font-size: 12px; color: #4a9ec4; font-weight: 600; margin-bottom: 8px; }
+.creature-desc    { font-size: 14px; color: #333; line-height: 1.7; }
+.creature-tags    { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tag {
+  background: #ddf0fa; color: #0a6fa8;
+  border-radius: 50px; padding: 3px 11px;
+  font-size: 12px; font-weight: 700;
+}
+.tag.color-tag  { background: #fef3dd; color: #b07010; }
+.tag.size-tag   { background: #e8f8e8; color: #2a7a2a; }
+.tag.class-tag  { background: #ede8ff; color: #5b3faa; }
+
+/* ---- ローディング ---- */
+.loading { text-align: center; color: rgba(255,255,255,0.9); font-size: 15px; font-weight: 700; padding: 24px; display: none; }
+.loading-dot { display: inline-block; animation: blink 1.2s infinite; }
+.loading-dot:nth-child(2) { animation-delay: .2s; }
+.loading-dot:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%,80%,100%{opacity:0;} 40%{opacity:1;} }
+</style>
+</head>
+<body>
+
+<div class="bubbles" id="bubbles"></div>
+
+<div id="app">
+  <div class="title-area">
+    <span class="fish-deco">🐠</span>
+    <div class="title-main">うみのいきもの<br>たんけんたい</div>
+    <div class="title-sub">どんな生き物をさがそうか？</div>
+  </div>
+
+  <!-- 検索ボックス -->
+  <div class="search-wrap">
+    <div class="search-box">
+      <input class="search-input" id="searchInput" type="text"
+        placeholder="れい：あおいさかな、タコ…" autocomplete="off" />
+      <button class="search-btn" id="searchBtn">🔍 さがす</button>
+    </div>
+  </div>
+
+  <!-- チップUI -->
+  <div class="chip-section">
+    <div class="chip-label">🎨 いろ・もよう</div>
+    <div class="chips" id="chipsColor">
+      <span class="chip" data-kw="あおい">💙 あおい</span>
+      <span class="chip" data-kw="あか">❤️ あかい</span>
+      <span class="chip" data-kw="きいろ">💛 きいろい</span>
+      <span class="chip" data-kw="くろ">🖤 くろい</span>
+      <span class="chip" data-kw="しろ">🤍 しろい</span>
+      <span class="chip" data-kw="みどり">💚 みどり</span>
+      <span class="chip" data-kw="カラフル">🌈 カラフル</span>
+      <span class="chip" data-kw="しましま">〰️ しましま</span>
+      <span class="chip" data-kw="ぶち">🐄 ぶちもよう</span>
+      <span class="chip" data-kw="とうめい">💎 すきとおる</span>
+    </div>
+    <div class="chip-label" style="margin-top:12px">📏 おおきさ</div>
+    <div class="chips" id="chipsSize">
+      <span class="chip" data-kw="とてもおおきい">🐋 とてもおおきい</span>
+      <span class="chip" data-kw="おおきい">🦈 おおきい</span>
+      <span class="chip" data-kw="ちいさい">🐡 ちいさい</span>
+      <span class="chip" data-kw="とてもちいさい">🔬 とてもちいさい</span>
+    </div>
+    <div class="chip-label" style="margin-top:12px">🐾 なかま・とくちょう</div>
+    <div class="chips" id="chipsFeature">
+      <span class="chip" data-kw="ほにゅうるい">🐬 ほにゅうるい</span>
+      <span class="chip" data-kw="さかな">🐟 さかな（魚類）</span>
+      <span class="chip" data-kw="かいそく">🦀 かいそく（甲殻類）</span>
+      <span class="chip" data-kw="なんたい">🐙 なんたい（軟体動物）</span>
+      <span class="chip" data-kw="はちゅうるい">🐢 はちゅうるい</span>
+      <span class="chip" data-kw="あしがいっぱい">🦑 あしがいっぱい</span>
+      <span class="chip" data-kw="こわい">😱 こわい</span>
+      <span class="chip" data-kw="かわいい">🥰 かわいい</span>
+      <span class="chip" data-kw="ひかる">✨ ひかる・ぴかぴか</span>
+      <span class="chip" data-kw="はやい">💨 はやい</span>
+      <span class="chip" data-kw="おそい">🐌 おそい</span>
+      <span class="chip" data-kw="ふわふわ">🪼 ふわふわ</span>
+      <span class="chip" data-kw="ながい">📏 ながい</span>
+      <span class="chip" data-kw="まるい">⚽ まるい</span>
+      <span class="chip" data-kw="しんかい">🌑 しんかいにすむ</span>
+      <span class="chip" data-kw="さんご">🪸 さんごのそば</span>
+      <span class="chip" data-kw="どく">☠️ どくをもつ</span>
+      <span class="chip" data-kw="かしこい">🧠 かしこい</span>
+      <span class="chip" data-kw="おおきいは">🦷 おおきいは</span>
+    </div>
+  </div>
+
+  <div class="result-count" id="resultCount"></div>
+  <div class="loading" id="loading">🌊 さがしてるよ<span class="loading-dot">・</span><span class="loading-dot">・</span><span class="loading-dot">・</span></div>
+  <div class="no-result" id="noResult">🌊 みつからなかったよ😢<br><span style="font-size:13px;opacity:0.8;">ちがうことばや、チップをためしてみてね！</span></div>
+  <div id="results"></div>
+</div>
+
+<script>
+// =============================================
+//  ローカル辞書データ
+// =============================================
+const CREATURES = [
+  // ---- 哺乳類 ----
+  {
+    name_jp:'シロナガスクジラ', name_en:'Blue Whale', emoji:'🐋',
+    category:'ほにゅうるい',
+    desc:'地球上でいちばん大きな生き物！体長は最大33メートル、体重は190トンにもなるよ。心臓だけで自動車ほどの大きさがあるんだ。',
+    colors:['あお','はいいろ'],
+    size:'とてもおおきい',
+    features:['ほにゅうるい','おおきい','はやい','おだやか'],
+    tags:['ほにゅうるい','とてもおおきい','あおっぽい'],
+  },
+  {
+    name_jp:'ザトウクジラ', name_en:'Humpback Whale', emoji:'🐋',
+    category:'ほにゅうるい',
+    desc:'長いむねびれでジャンプするクジラ。オスは美しい歌声で仲間を呼ぶよ。体長は最大17メートル！',
+    colors:['くろ','しろ'],
+    size:'とてもおおきい',
+    features:['ほにゅうるい','おおきい','おもしろい','うたう'],
+    tags:['ほにゅうるい','とてもおおきい','くろとしろ'],
+  },
+  {
+    name_jp:'シャチ', name_en:'Killer Whale', emoji:'🐋',
+    category:'ほにゅうるい',
+    desc:'黒と白のもようが特徴の、海でいちばん強いハンター。グループで協力して獲物を捕まえるとってもかしこい生き物だよ！',
+    colors:['くろ','しろ'],
+    size:'おおきい',
+    features:['ほにゅうるい','こわい','かしこい','はやい','つよい'],
+    tags:['ほにゅうるい','おおきい','くろとしろ','つよい'],
+  },
+  {
+    name_jp:'イルカ', name_en:'Bottlenose Dolphin', emoji:'🐬',
+    category:'ほにゅうるい',
+    desc:'とてもかしこくてあそぶのが大好き！エコーロケーションという音を使って獲物を見つけるよ。ジャンプが得意で、人間と仲良くなることもあるよ。',
+    colors:['はいいろ','しろ'],
+    size:'ふつう',
+    features:['ほにゅうるい','かわいい','かしこい','はやい'],
+    tags:['ほにゅうるい','かわいい','かしこい'],
+  },
+  {
+    name_jp:'ラッコ', name_en:'Sea Otter', emoji:'🦦',
+    category:'ほにゅうるい',
+    desc:'うきわのように海に浮かびながら食事するかわいい動物。眠るときは手をつないで流されないようにするよ！石を使って貝を割るかしこさもある。',
+    colors:['ちゃいろ'],
+    size:'ちいさい',
+    features:['ほにゅうるい','かわいい','かしこい','ふわふわ'],
+    tags:['ほにゅうるい','かわいい','かしこい'],
+  },
+  {
+    name_jp:'アザラシ', name_en:'Harbor Seal', emoji:'🦭',
+    category:'ほにゅうるい',
+    desc:'ずんぐりとした体でよちよち歩く姿がかわいい。水中では素早く泳げるよ。魚やイカが大好物！',
+    colors:['はいいろ','ぶち'],
+    size:'ふつう',
+    features:['ほにゅうるい','かわいい','ぶち'],
+    tags:['ほにゅうるい','かわいい','ぶちもよう'],
+  },
+  {
+    name_jp:'トド', name_en:'Steller Sea Lion', emoji:'🦭',
+    category:'ほにゅうるい',
+    desc:'アザラシよりずっと大きな海のほにゅうるい。オスは体重1トン近くになることも！大きな声で吠えるよ。',
+    colors:['ちゃいろ','きいろみ'],
+    size:'おおきい',
+    features:['ほにゅうるい','おおきい'],
+    tags:['ほにゅうるい','おおきい'],
+  },
+  {
+    name_jp:'マナティー', name_en:'Manatee', emoji:'🐋',
+    category:'ほにゅうるい',
+    desc:'人魚のモデルになったといわれるのんびり屋さん。海草を食べてゆっくり泳ぐ、おだやかな生き物だよ。',
+    colors:['はいいろ'],
+    size:'おおきい',
+    features:['ほにゅうるい','おだやか','おそい'],
+    tags:['ほにゅうるい','おおきい','おだやか'],
+  },
+
+  // ---- 魚類 ----
+  {
+    name_jp:'カクレクマノミ', name_en:'Clownfish', emoji:'🐠',
+    category:'さかな',
+    desc:'オレンジと白のしましまがかわいい魚。イソギンチャクと仲良く暮らしているよ。映画「ファインディング・ニモ」の主人公！',
+    colors:['あか','オレンジ','しろ','しましま'],
+    size:'ちいさい',
+    features:['さかな','かわいい','カラフル','さんご'],
+    tags:['さかな','カラフル','しましま','さんごのそば'],
+  },
+  {
+    name_jp:'マンダリンフィッシュ', name_en:'Mandarin Fish', emoji:'🐠',
+    category:'さかな',
+    desc:'青・緑・オレンジがまざったとっても美しい小さな魚。まるでぬり絵みたいなカラフルさだよ！さんごしょうに住んでいる。',
+    colors:['あお','みどり','オレンジ','カラフル'],
+    size:'ちいさい',
+    features:['さかな','カラフル','きれい','さんご'],
+    tags:['さかな','とてもカラフル','きれい','さんごのそば'],
+  },
+  {
+    name_jp:'ブルータン', name_en:'Blue Tang', emoji:'🐟',
+    category:'さかな',
+    desc:'あざやかなブルーの体が特徴の魚。映画「ファインディング・ドリー」のドリーと同じ種類！尾びれが黄色でとってもきれいだよ。',
+    colors:['あお','きいろ'],
+    size:'ちいさい',
+    features:['さかな','カラフル','かわいい','さんご','あおい'],
+    tags:['さかな','あおい','カラフル'],
+  },
+  {
+    name_jp:'ナポレオンフィッシュ', name_en:'Napoleon Fish', emoji:'🐟',
+    category:'さかな',
+    desc:'おでこがこぶのように出っぱった大きくてカラフルな魚！青・緑・オレンジがまざった体色がきれいで、体長2メートルになることもあるよ。',
+    colors:['あお','みどり','カラフル'],
+    size:'おおきい',
+    features:['さかな','おおきい','カラフル','さんご'],
+    tags:['さかな','おおきい','カラフル'],
+  },
+  {
+    name_jp:'ホホジロザメ', name_en:'Great White Shark', emoji:'🦈',
+    category:'さかな',
+    desc:'海の王様とよばれる大きなサメ。鋭い歯が何列にも並んでいてとても迫力があるよ。体長は最大6メートル以上！',
+    colors:['はいいろ','しろ'],
+    size:'おおきい',
+    features:['さかな','こわい','おおきい','はやい','おおきいは'],
+    tags:['さかな','こわい','おおきい','おおきいは'],
+  },
+  {
+    name_jp:'ジンベエザメ', name_en:'Whale Shark', emoji:'🦈',
+    category:'さかな',
+    desc:'魚の中でいちばん大きなサメ。体長18メートルにもなるけど、食べるのはプランクトンだけでとてもおだやか。ぶちもようが特徴！',
+    colors:['はいいろ','しろ','ぶち'],
+    size:'とてもおおきい',
+    features:['さかな','おおきい','おだやか','ぶち'],
+    tags:['さかな','とてもおおきい','ぶちもよう','おだやか'],
+  },
+  {
+    name_jp:'ハンマーヘッドシャーク', name_en:'Hammerhead Shark', emoji:'🦈',
+    category:'さかな',
+    desc:'頭がハンマーみたいな変わった形のサメ。目が両端についていてとても広く見えるよ！グループで泳ぐことが多い。',
+    colors:['はいいろ'],
+    size:'おおきい',
+    features:['さかな','こわい','おおきい','おもしろい'],
+    tags:['さかな','こわい','おおきい','ふしぎなかたち'],
+  },
+  {
+    name_jp:'マンタ', name_en:'Manta Ray', emoji:'🦈',
+    category:'さかな',
+    desc:'海の中をふわふわ飛ぶように泳ぐ大きなエイ。翼のような胸びれが特徴で、幅は最大7メートル！おだやかでプランクトンを食べるよ。',
+    colors:['くろ','しろ'],
+    size:'とてもおおきい',
+    features:['さかな','おおきい','おだやか','ひらたい'],
+    tags:['さかな','とてもおおきい','ひらたい','おだやか'],
+  },
+  {
+    name_jp:'マンボウ', name_en:'Ocean Sunfish', emoji:'🐡',
+    category:'さかな',
+    desc:'丸くて平たいとてもふしぎな形の魚。世界でいちばん重い硬骨魚で2トンを超えることも！のんびり日光浴をしているよ。',
+    colors:['はいいろ','しろ'],
+    size:'とてもおおきい',
+    features:['さかな','おおきい','まるい','おもしろい','おそい'],
+    tags:['さかな','とてもおおきい','まるい','ふしぎなかたち'],
+  },
+  {
+    name_jp:'フグ', name_en:'Pufferfish', emoji:'🐡',
+    category:'さかな',
+    desc:'おどろかせると体をまんまるに膨らませるふしぎな魚。強い毒を持っているから要注意！かわいい見た目だけど危険なんだ。',
+    colors:['きいろ','はいいろ','ぶち'],
+    size:'ちいさい',
+    features:['さかな','どく','まるい','おもしろい'],
+    tags:['さかな','どく','まるい','かわいい'],
+  },
+  {
+    name_jp:'リュウグウノツカイ', name_en:'Oarfish', emoji:'🐟',
+    category:'さかな',
+    desc:'深い海にすむ長〜い銀色の魚。体長は最大11メートル！竜宮城の使いともよばれる神秘的な生き物で、めったに見られないよ。',
+    colors:['ぎんいろ','しろ','あか'],
+    size:'とてもおおきい',
+    features:['さかな','ながい','しんかい','ひかる','ふしぎ'],
+    tags:['さかな','ながい','しんかい','ぎんいろ'],
+  },
+  {
+    name_jp:'チョウチンアンコウ', name_en:'Anglerfish', emoji:'🐟',
+    category:'さかな',
+    desc:'頭にちょうちんみたいな光る器官をもつ深海魚。暗い深海でぴかぴか光らせて小魚をおびき寄せるよ。見た目がこわ〜い！',
+    colors:['くろ','ちゃいろ'],
+    size:'ちいさい',
+    features:['さかな','ひかる','こわい','しんかい'],
+    tags:['さかな','ひかる','こわい','しんかい'],
+  },
+  {
+    name_jp:'タツノオトシゴ', name_en:'Seahorse', emoji:'🐴',
+    category:'さかな',
+    desc:'立ったまま泳ぐふしぎな魚。オスが赤ちゃんをおなかで育てる珍しい生き物！しっぽで海草に巻きついているよ。',
+    colors:['オレンジ','きいろ','ちゃいろ'],
+    size:'ちいさい',
+    features:['さかな','かわいい','ふしぎ','さんご'],
+    tags:['さかな','ちいさい','かわいい','ふしぎ'],
+  },
+  {
+    name_jp:'ピグミーシーホース', name_en:'Pygmy Seahorse', emoji:'🐴',
+    category:'さかな',
+    desc:'1センチ以下のとっても小さなタツノオトシゴ。サンゴにそっくりな色で見つけるのがとても難しい！世界最小クラスの魚のひとつ。',
+    colors:['ピンク','オレンジ'],
+    size:'とてもちいさい',
+    features:['さかな','とてもちいさい','かわいい','さんご','かくれる'],
+    tags:['さかな','とてもちいさい','かわいい','さんごのそば'],
+  },
+  {
+    name_jp:'カツオ', name_en:'Skipjack Tuna', emoji:'🐟',
+    category:'さかな',
+    desc:'海でとても速く泳ぐ魚。時速80キロ以上で泳げるよ！群れで泳いでいて、日本人に昔からなじみ深い食べ物だね。',
+    colors:['あお','ぎんいろ','しましま'],
+    size:'ふつう',
+    features:['さかな','はやい','しましま'],
+    tags:['さかな','はやい','しましま'],
+  },
+  {
+    name_jp:'カジキ', name_en:'Sailfish', emoji:'🐟',
+    category:'さかな',
+    desc:'海でいちばん速い魚のひとつ。時速110キロで泳ぐことができるよ！長い口が剣みたいでかっこいい。',
+    colors:['あお','ぎんいろ'],
+    size:'おおきい',
+    features:['さかな','はやい','おおきい'],
+    tags:['さかな','はやい','おおきい'],
+  },
+  {
+    name_jp:'ウツボ', name_en:'Moray Eel', emoji:'🐍',
+    category:'さかな',
+    desc:'岩のすき間からにゅっと顔を出す長い魚。大きな口と鋭い歯を持ち、見た目はこわいけど普段はおとなしいよ。',
+    colors:['ちゃいろ','きいろ','まだら'],
+    size:'ふつう',
+    features:['さかな','こわい','ながい','おおきいは'],
+    tags:['さかな','ながい','こわい'],
+  },
+  {
+    name_jp:'ピラニア', name_en:'Piranha', emoji:'🐟',
+    category:'さかな',
+    desc:'川の生き物だけど…鋭い歯と強いあごを持つ恐ろしい魚。集団で獲物を食べるスピードはとても速い！',
+    colors:['ぎんいろ','あか'],
+    size:'ちいさい',
+    features:['さかな','こわい','おおきいは'],
+    tags:['さかな','こわい','おおきいは'],
+  },
+  {
+    name_jp:'ニシキエビ', name_en:'Spiny Lobster', emoji:'🦞',
+    category:'かいそく',
+    desc:'カラフルなもようが美しいエビの仲間。長いひげが特徴的で、あしは10本あるよ。夜に活動することが多い。',
+    colors:['オレンジ','あか','カラフル'],
+    size:'ふつう',
+    features:['かいそく','カラフル','あしがいっぱい'],
+    tags:['かいそく（甲殻類）','カラフル','あしがいっぱい'],
+  },
+
+  // ---- 軟体動物 ----
+  {
+    name_jp:'マダコ', name_en:'Common Octopus', emoji:'🐙',
+    category:'なんたい',
+    desc:'あしが8本あるかしこいタコ。体の色と形を変えて隠れることができるよ！瓶のふたを開けるほどかしこい。墨を吐いて逃げることも。',
+    colors:['あか','ちゃいろ','かわる'],
+    size:'ふつう',
+    features:['なんたい','あしがいっぱい','かしこい','いろがかわる'],
+    tags:['なんたい（軟体動物）','あしがいっぱい','かしこい'],
+  },
+  {
+    name_jp:'ミミックオクトパス', name_en:'Mimic Octopus', emoji:'🐙',
+    category:'なんたい',
+    desc:'ほかの生き物のまねをして身をかくすことができるふしぎなタコ！ヒラメやライオンフィッシュのまねが得意。',
+    colors:['しましま','かわる'],
+    size:'ちいさい',
+    features:['なんたい','あしがいっぱい','かしこい','おもしろい'],
+    tags:['なんたい（軟体動物）','あしがいっぱい','かしこい','ふしぎ'],
+  },
+  {
+    name_jp:'アオリイカ', name_en:'Bigfin Reef Squid', emoji:'🦑',
+    category:'なんたい',
+    desc:'10本のあしを持つイカの仲間。体をきれいに光らせて仲間に信号を送るよ！色や模様をすごい速さで変えることができる。',
+    colors:['しろ','カラフル','ひかる'],
+    size:'ふつう',
+    features:['なんたい','あしがいっぱい','ひかる','かしこい'],
+    tags:['なんたい（軟体動物）','あしがいっぱい','ひかる'],
+  },
+  {
+    name_jp:'ホタルイカ', name_en:'Firefly Squid', emoji:'🦑',
+    category:'なんたい',
+    desc:'体がきれいに光る小さなイカ。夜の海でぴかぴかと青白く光ってとってもきれい！春になると日本の海に大量に現れるよ。',
+    colors:['あお','むらさき','ひかる'],
+    size:'とてもちいさい',
+    features:['なんたい','あしがいっぱい','ひかる','あおい'],
+    tags:['なんたい（軟体動物）','ひかる','あおっぽい','ちいさい'],
+  },
+  {
+    name_jp:'コウイカ', name_en:'Cuttlefish', emoji:'🦑',
+    category:'なんたい',
+    desc:'10本のあしを持つかしこいイカ。体の色をすごい速さで変えることができる海の天才！ゼブラ模様を出したり消したりできるよ。',
+    colors:['しましま','かわる'],
+    size:'ふつう',
+    features:['なんたい','あしがいっぱい','かしこい','いろがかわる'],
+    tags:['なんたい（軟体動物）','あしがいっぱい','かしこい'],
+  },
+  {
+    name_jp:'ウミウシ', name_en:'Sea Slug', emoji:'🐌',
+    category:'なんたい',
+    desc:'ぬるぬるした体にカラフルなもようを持つ小さな生き物。まるで動く宝石みたい！種類がとても多く、色や形が全部ちがうよ。',
+    colors:['カラフル','あお','あか','きいろ','みどり'],
+    size:'とてもちいさい',
+    features:['なんたい','カラフル','きれい'],
+    tags:['なんたい（軟体動物）','とてもカラフル','ちいさい','きれい'],
+  },
+  {
+    name_jp:'オウムガイ', name_en:'Nautilus', emoji:'🐚',
+    category:'なんたい',
+    desc:'うずまきのきれいな貝をもつ生き物。5億年以上前から姿がほとんど変わっていない「生きた化石」！あしが90本以上あるよ。',
+    colors:['しましま','しろ','ちゃいろ'],
+    size:'ふつう',
+    features:['なんたい','あしがいっぱい','ふるい','ふしぎ'],
+    tags:['なんたい（軟体動物）','あしがいっぱい','ふしぎ','しましま'],
+  },
+
+  // ---- クラゲ ----
+  {
+    name_jp:'ミズクラゲ', name_en:'Moon Jellyfish', emoji:'🪼',
+    category:'なんたい',
+    desc:'ふわふわただよう透明なくらげ。体の80%以上が水でできているよ！4つの丸いもようが特徴的。毒はとても弱い。',
+    colors:['とうめい','しろ','むらさき'],
+    size:'ふつう',
+    features:['なんたい','ふわふわ','とうめい','きれい'],
+    tags:['なんたい（軟体動物）','ふわふわ','とうめい','きれい'],
+  },
+  {
+    name_jp:'カツオノエボシ', name_en:'Portuguese Man o War', emoji:'🪼',
+    category:'なんたい',
+    desc:'青くてきれいな見た目だけど、とても強い毒を持つクラゲ！水面に浮かぶ青い袋と長い触手が特徴。絶対に触っちゃダメ！',
+    colors:['あお','むらさき'],
+    size:'ふつう',
+    features:['なんたい','ふわふわ','どく','あおい'],
+    tags:['なんたい（軟体動物）','ふわふわ','どく','あおい'],
+  },
+  {
+    name_jp:'エチゼンクラゲ', name_en:'Nomura\'s Jellyfish', emoji:'🪼',
+    category:'なんたい',
+    desc:'直径2メートル、重さ200キログラムにもなる巨大なクラゲ。日本の海にも現れるよ。毒があるから注意！',
+    colors:['しろ','むらさき'],
+    size:'とてもおおきい',
+    features:['なんたい','ふわふわ','おおきい','どく'],
+    tags:['なんたい（軟体動物）','ふわふわ','とてもおおきい','どく'],
+  },
+
+  // ---- 甲殻類 ----
+  {
+    name_jp:'シャコ', name_en:'Mantis Shrimp', emoji:'🦐',
+    category:'かいそく',
+    desc:'とってもカラフルで、パンチ力が最強の生き物！時速80キロのパンチを繰り出せるよ。見た目もとってもきれい。',
+    colors:['カラフル','みどり','あお','あか'],
+    size:'ちいさい',
+    features:['かいそく','カラフル','つよい','あしがいっぱい'],
+    tags:['かいそく（甲殻類）','カラフル','つよい'],
+  },
+  {
+    name_jp:'タラバガニ', name_en:'Red King Crab', emoji:'🦀',
+    category:'かいそく',
+    desc:'足を広げると1.8メートルにもなる大きなカニ。あしは10本あるよ。赤いいろがきれいで、とてもおいしいよ！',
+    colors:['あか','オレンジ'],
+    size:'おおきい',
+    features:['かいそく','おおきい','あしがいっぱい','あか'],
+    tags:['かいそく（甲殻類）','おおきい','あしがいっぱい','あかい'],
+  },
+  {
+    name_jp:'シャコガイ', name_en:'Giant Clam', emoji:'🐚',
+    category:'かいそく',
+    desc:'世界最大の二枚貝！体長は1メートルを超えることも。カラフルな色の体が美しく、さんごしょうに住んでいるよ。',
+    colors:['あお','みどり','むらさき','カラフル'],
+    size:'おおきい',
+    features:['かいそく','おおきい','カラフル','さんご'],
+    tags:['かいそく（甲殻類）','おおきい','カラフル','さんごのそば'],
+  },
+
+  // ---- 爬虫類 ----
+  {
+    name_jp:'アオウミガメ', name_en:'Green Sea Turtle', emoji:'🐢',
+    category:'はちゅうるい',
+    desc:'海をゆうゆうと泳ぐカメ。100年以上生きることもある長生きな生き物！草食で海草を食べるよ。絶滅危惧種だから大切にしないとね。',
+    colors:['みどり','ちゃいろ'],
+    size:'おおきい',
+    features:['はちゅうるい','おおきい','おだやか','ながいき'],
+    tags:['はちゅうるい','おおきい','おだやか'],
+  },
+  {
+    name_jp:'タイマイ', name_en:'Hawksbill Sea Turtle', emoji:'🐢',
+    category:'はちゅうるい',
+    desc:'とがったくちばしと美しいこうらが特徴のウミガメ。さんごしょうに住み、カイメンを食べるよ。とても希少な生き物！',
+    colors:['ちゃいろ','カラフル','まだら'],
+    size:'ふつう',
+    features:['はちゅうるい','きれい','さんご'],
+    tags:['はちゅうるい','きれい','さんごのそば'],
+  },
+  {
+    name_jp:'ウミイグアナ', name_en:'Marine Iguana', emoji:'🦎',
+    category:'はちゅうるい',
+    desc:'世界でただひとつ、海に入って泳ぐトカゲ！ガラパゴス諸島にしか住んでいないよ。海草を食べるためにもぐるんだ。',
+    colors:['くろ','はいいろ'],
+    size:'ふつう',
+    features:['はちゅうるい','おもしろい','くろ'],
+    tags:['はちゅうるい','くろい','ふしぎ'],
+  },
+
+  // ---- その他・棘皮動物など ----
+  {
+    name_jp:'ヒトデ', name_en:'Starfish', emoji:'⭐',
+    category:'その他',
+    desc:'星のような形がかわいい生き物。あしが5本のものが多いけど、種類によって数がちがうよ。体が切れても再生できるすごい力を持つ！',
+    colors:['オレンジ','あか','むらさき','あお'],
+    size:'ちいさい',
+    features:['その他','かわいい','カラフル','あしがいっぱい'],
+    tags:['きょくひ動物','カラフル','かわいい'],
+  },
+  {
+    name_jp:'ウニ', name_en:'Sea Urchin', emoji:'🦔',
+    category:'その他',
+    desc:'とげとげの体が特徴の生き物。岩の上にくっついていて、歯は5枚あるよ。種類によって色がちがい、きれいな紫色のものも！',
+    colors:['むらさき','くろ','あか'],
+    size:'ちいさい',
+    features:['その他','どく','とげとげ'],
+    tags:['きょくひ動物','とげとげ','どく'],
+  },
+  {
+    name_jp:'ナマコ', name_en:'Sea Cucumber', emoji:'🥒',
+    category:'その他',
+    desc:'にょろにょろした細長い体の生き物。敵に襲われると内臓を出して逃げる、びっくりな能力を持つよ！砂の掃除屋さんとも呼ばれる。',
+    colors:['ちゃいろ','あか','くろ'],
+    size:'ふつう',
+    features:['その他','ながい','おもしろい'],
+    tags:['きょくひ動物','ながい','ふしぎ'],
+  },
+  {
+    name_jp:'サンゴ', name_en:'Coral', emoji:'🪸',
+    category:'その他',
+    desc:'実は生き物！たくさんの小さな生き物（ポリプ）が集まってできているよ。カラフルなさんごしょうは海の中の森と呼ばれ、たくさんの生き物が住んでいる。',
+    colors:['あか','オレンジ','カラフル','しろ'],
+    size:'おおきい',
+    features:['その他','カラフル','きれい','さんご'],
+    tags:['その他','カラフル','きれい'],
+  },
+  {
+    name_jp:'シャコガイ（オオジャコ）', name_en:'Giant Clam', emoji:'🐚',
+    category:'かいそく',
+    desc:'世界最大の貝！カラフルなマントルが美しく、さんごしょうのシンボル的存在だよ。100年以上生きることもある。',
+    colors:['あお','みどり','むらさき','カラフル'],
+    size:'おおきい',
+    features:['かいそく','おおきい','カラフル','さんご'],
+    tags:['かいそく（甲殻類）','おおきい','カラフル'],
+  },
+
+  // ---- 追加：特徴的な生き物 ----
+  {
+    name_jp:'ハダカイワシ', name_en:'Lanternfish', emoji:'🐟',
+    category:'さかな',
+    desc:'深海でぴかぴか光る小さな魚。体にたくさんの発光器官があって、暗い海でまるで星みたいに光るよ！数がとても多い深海魚。',
+    colors:['ぎんいろ','ひかる'],
+    size:'とてもちいさい',
+    features:['さかな','ひかる','しんかい','ちいさい'],
+    tags:['さかな','ひかる','しんかい'],
+  },
+  {
+    name_jp:'シーラカンス', name_en:'Coelacanth', emoji:'🐟',
+    category:'さかな',
+    desc:'4億年前から姿がほとんど変わっていない「生きた化石」。深海に住んでいて、ひれがあしのような形をしているよ！とても貴重な魚。',
+    colors:['あお','ぎんいろ','まだら'],
+    size:'おおきい',
+    features:['さかな','しんかい','ふしぎ','ふるい'],
+    tags:['さかな','しんかい','ふしぎ','きちょう'],
+  },
+  {
+    name_jp:'ダイオウイカ', name_en:'Giant Squid', emoji:'🦑',
+    category:'なんたい',
+    desc:'体長が13メートルを超えることもある巨大なイカ！深海に住み、目の大きさは30センチにもなるよ。クジラと戦うほど強い。',
+    colors:['あか','オレンジ'],
+    size:'とてもおおきい',
+    features:['なんたい','あしがいっぱい','おおきい','しんかい','こわい'],
+    tags:['なんたい（軟体動物）','とてもおおきい','あしがいっぱい','しんかい'],
+  },
+  {
+    name_jp:'ヘラチョウザメ', name_en:'Paddlefish', emoji:'🐟',
+    category:'さかな',
+    desc:'長いへら状の吻（はな）が特徴のふしぎな魚。古代から生きている「生きた化石」のひとつ。川に住むけど海とつながっているよ。',
+    colors:['はいいろ','ぎんいろ'],
+    size:'おおきい',
+    features:['さかな','ふしぎ','ながい','ふるい'],
+    tags:['さかな','ふしぎ','ながい'],
+  },
+  {
+    name_jp:'ウミホタル', name_en:'Sea Firefly', emoji:'✨',
+    category:'かいそく',
+    desc:'夜の海で青白く光る小さな甲殻類。刺激を受けると青い光を出して、まるで海が光るように見えるよ！とてもきれい。',
+    colors:['あお','ひかる'],
+    size:'とてもちいさい',
+    features:['かいそく','ひかる','あおい','ちいさい'],
+    tags:['かいそく（甲殻類）','ひかる','あおい','きれい'],
+  },
+  {
+    name_jp:'ハリセンボン', name_en:'Porcupinefish', emoji:'🐡',
+    category:'さかな',
+    desc:'おどろくととげとげのボールみたいにふくらむ魚。体中にとげがあって、敵から身を守るよ。ふだんはのんびりさんでかわいい！',
+    colors:['きいろ','ちゃいろ','まだら'],
+    size:'ちいさい',
+    features:['さかな','どく','まるい','かわいい','とげとげ'],
+    tags:['さかな','とげとげ','まるい','かわいい'],
+  },
+  {
+    name_jp:'ジュゴン', name_en:'Dugong', emoji:'🐋',
+    category:'ほにゅうるい',
+    desc:'人魚伝説のモデルといわれる海のほにゅうるい。海草だけを食べるおだやかな草食動物。絶滅危惧種でとても希少だよ！',
+    colors:['はいいろ','ちゃいろ'],
+    size:'おおきい',
+    features:['ほにゅうるい','おだやか','おそい','きちょう'],
+    tags:['ほにゅうるい','おおきい','おだやか'],
+  },
+  {
+    name_jp:'ライオンフィッシュ', name_en:'Lionfish', emoji:'🐟',
+    category:'さかな',
+    desc:'ひれがとてもきれいで長い魚。でも、そのひれに強い毒があるから要注意！赤と白のしましまが美しい。',
+    colors:['あか','しろ','しましま'],
+    size:'ちいさい',
+    features:['さかな','どく','カラフル','きれい','さんご','しましま'],
+    tags:['さかな','どく','カラフル','きれい','しましま'],
+  },
+];
+
+// =============================================
+//  スコアリング
+// =============================================
+const KEYWORD_GROUPS = {
+  'ほにゅうるい':  { categories:['ほにゅうるい'], bonus: 10 },
+  'さかな':        { categories:['さかな'],        bonus: 10 },
+  'かいそく':      { categories:['かいそく'],      bonus: 10 },
+  'なんたい':      { categories:['なんたい'],      bonus: 10 },
+  'はちゅうるい':  { categories:['はちゅうるい'], bonus: 10 },
+  'あおい':        { colors:['あお','ぎんいろ'],   bonus: 5 },
+  'あか':          { colors:['あか','オレンジ'],   bonus: 5 },
+  'きいろ':        { colors:['きいろ'],            bonus: 5 },
+  'くろ':          { colors:['くろ'],              bonus: 5 },
+  'しろ':          { colors:['しろ'],              bonus: 5 },
+  'みどり':        { colors:['みどり'],            bonus: 5 },
+  'カラフル':      { colors:['カラフル'],          features:['カラフル'], bonus: 4 },
+  'しましま':      { colors:['しましま'],          bonus: 5 },
+  'ぶち':          { colors:['ぶち'],              bonus: 5 },
+  'とうめい':      { colors:['とうめい'],          bonus: 5 },
+  'とてもおおきい':{ sizes:['とてもおおきい'],     bonus: 6 },
+  'おおきい':      { sizes:['おおきい','とてもおおきい'], bonus: 4 },
+  'ちいさい':      { sizes:['ちいさい','とてもちいさい'], bonus: 4 },
+  'とてもちいさい':{ sizes:['とてもちいさい'],    bonus: 6 },
+  'あしがいっぱい':{ features:['あしがいっぱい'], bonus: 6 },
+  'こわい':        { features:['こわい'],          bonus: 4 },
+  'かわいい':      { features:['かわいい'],        bonus: 4 },
+  'ひかる':        { features:['ひかる'],          colors:['ひかる'], bonus: 5 },
+  'はやい':        { features:['はやい'],          bonus: 5 },
+  'おそい':        { features:['おそい'],          bonus: 5 },
+  'ふわふわ':      { features:['ふわふわ'],        bonus: 5 },
+  'ながい':        { features:['ながい'],          bonus: 5 },
+  'まるい':        { features:['まるい'],          bonus: 5 },
+  'しんかい':      { features:['しんかい'],        bonus: 5 },
+  'さんご':        { features:['さんご'],          bonus: 4 },
+  'どく':          { features:['どく'],            bonus: 5 },
+  'かしこい':      { features:['かしこい'],        bonus: 4 },
+  'おおきいは':    { features:['おおきいは'],      bonus: 5 },
+};
+
+function scoreCreature(creature, keywords) {
+  // カテゴリ系キーワードが1つでもあれば、そのカテゴリ以外は即0点で弾く
+  const categoryKws = keywords.filter(kw => KEYWORD_GROUPS[kw] && KEYWORD_GROUPS[kw].categories);
+  if (categoryKws.length > 0) {
+    const allowed = categoryKws.flatMap(kw => KEYWORD_GROUPS[kw].categories);
+    if (!allowed.includes(creature.category)) return 0;
+  }
+
+  let total = 0;
+  for (const kw of keywords) {
+    const group = KEYWORD_GROUPS[kw];
+    if (!group) continue;
+    if (group.categories && group.categories.includes(creature.category)) { total += group.bonus; }
+    if (group.colors) for (const c of group.colors) if (creature.colors.includes(c)) { total += group.bonus; break; }
+    if (group.sizes && group.sizes.includes(creature.size)) { total += group.bonus; }
+    if (group.features) for (const f of group.features) if (creature.features.includes(f)) { total += group.bonus; break; }
+  }
+
+  // 名前直接ヒットボーナス
+  const fullQ = keywords.join('');
+  if (creature.name_jp.includes(fullQ) || fullQ.includes(creature.name_jp)) total += 8;
+
+  // カテゴリ一致だけでも最低1点保証
+  if (categoryKws.length > 0 && total === 0) total = 1;
+
+  return total;
+}
+
+// =============================================
+//  UI ロジック
+// =============================================
+let activeChips = new Set();
+
+function toggleChip(el) {
+  const kw = el.dataset.kw;
+  if (activeChips.has(kw)) {
+    activeChips.delete(kw);
+    el.classList.remove('active');
+  } else {
+    activeChips.add(kw);
+    el.classList.add('active');
+  }
+  runSearch();
+}
+
+function runSearch() {
+  const input = document.getElementById('searchInput').value.trim();
+  const inputKws = extractKeywords(input);
+  const allKws = [...inputKws, ...activeChips];
+
+  const results     = document.getElementById('results');
+  const noResult    = document.getElementById('noResult');
+  const countEl     = document.getElementById('resultCount');
+  results.innerHTML = '';
+  noResult.style.display = 'none';
+  countEl.style.display  = 'none';
+
+  if (allKws.length === 0) return;
+
+  const scored = CREATURES
+    .map(c => ({ c, s: scoreCreature(c, allKws) }))
+    .filter(x => x.s > 0)
+    .sort((a, b) => b.s - a.s)
+    .slice(0, 5);
+
+  if (scored.length === 0) {
+    noResult.style.display = 'block';
+    return;
+  }
+
+  countEl.textContent   = `${scored.length}ひきの生き物がみつかったよ！🎉`;
+  countEl.style.display = 'block';
+  scored.forEach(x => results.appendChild(buildCard(x.c)));
+}
+
+// テキストからキーワードを抽出（完全一致ベース）
+function extractKeywords(text) {
+  const found = [];
+  // 長いキーワードから先にチェックして誤マッチを防ぐ
+  const sortedKeys = Object.keys(KEYWORD_GROUPS).sort((a, b) => b.length - a.length);
+  let remaining = text;
+  for (const kw of sortedKeys) {
+    const variants = getVariants(kw);
+    const matched = variants.find(v => remaining.includes(v));
+    if (matched) {
+      found.push(kw);
+      // マッチした部分を除去して二重マッチを防ぐ
+      remaining = remaining.split(matched).join('');
+    }
+  }
+  return found;
+}
+
+function getVariants(kw) {
+  const map = {
+    'ほにゅうるい': ['ほにゅうるい','哺乳類','ほ乳類','포유류'],
+    'さかな':       ['さかな','魚','さかな類','魚類','フィッシュ'],
+    'かいそく':     ['かいそく','甲殻類','こうかくるい'],
+    'なんたい':     ['なんたい','軟体動物','なんたいどうぶつ'],
+    'はちゅうるい': ['はちゅうるい','爬虫類','は虫類'],
+    'あおい':       ['あおい','青い','あお','青','ブルー','blue'],
+    'あか':         ['あかい','赤い','あか','赤','レッド','red','オレンジ','橙'],
+    'きいろ':       ['きいろ','黄色','きいろい','黄色い','イエロー'],
+    'くろ':         ['くろ','黒','くろい','黒い','ブラック'],
+    'しろ':         ['しろ','白','しろい','白い','ホワイト'],
+    'みどり':       ['みどり','緑','みどりいろ','グリーン'],
+    'カラフル':     ['カラフル','colorful','いろとりどり','いろいろな色'],
+    'しましま':     ['しましま','縞模様','しま','줄무늬'],
+    'ぶち':         ['ぶち','斑点','まだら','スポット'],
+    'とうめい':     ['とうめい','透明','すきとおる'],
+    'とてもおおきい':['とてもおおきい','すごく大きい','巨大','きょだい','でかい'],
+    'おおきい':     ['おおきい','大きい','おおき','デカい','でかい'],
+    'ちいさい':     ['ちいさい','小さい','ちいさ','小さな'],
+    'とてもちいさい':['とてもちいさい','すごく小さい','極小','ごく小'],
+    'あしがいっぱい':['あしがいっぱい','足がたくさん','あしがたくさん','足がいっぱい','多足','たこ足'],
+    'こわい':       ['こわい','怖い','こわ','危険','きけん'],
+    'かわいい':     ['かわいい','可愛い','かわい'],
+    'ひかる':       ['ひかる','光る','ぴかぴか','発光','はっこう','きらきら'],
+    'はやい':       ['はやい','速い','はや','高速','すばやい'],
+    'おそい':       ['おそい','遅い','のんびり','ゆっくり'],
+    'ふわふわ':     ['ふわふわ','ふわ','漂う','ただよう'],
+    'ながい':       ['ながい','長い','なが'],
+    'まるい':       ['まるい','丸い','まる','球形'],
+    'しんかい':     ['しんかい','深海','ふかい海','深い海'],
+    'さんご':       ['さんご','珊瑚','さんごしょう','珊瑚礁'],
+    'どく':         ['どく','毒','どくをもつ','有毒','ゆうどく'],
+    'かしこい':     ['かしこい','賢い','頭がいい','知的'],
+    'おおきいは':   ['おおきいは','大きい歯','鋭い歯','するどい歯','牙','きば'],
+  };
+  return map[kw] || [kw];
+}
+
+// =============================================
+//  カード生成
+// =============================================
+function buildCard(c) {
+  const card = document.createElement('div');
+  card.className = 'creature-card';
+
+  // 画像エリア
+  const imgWrap = document.createElement('div');
+  imgWrap.className = 'creature-img-wrap';
+
+  const loader = document.createElement('div');
+  loader.className = 'img-loading';
+  loader.textContent = c.emoji;
+  imgWrap.appendChild(loader);
+
+  // 画像取得: Wikipedia → iNaturalist の順でフォールバック
+  function showPhoto(src, creditText) {
+    const img = document.createElement('img');
+    img.className = 'creature-img';
+    img.alt = c.name_jp;
+    img.onload = () => {
+      loader.style.display = 'none';
+      imgWrap.insertBefore(img, imgWrap.firstChild);
+      const credit = document.createElement('div');
+      credit.className = 'img-credit';
+      credit.textContent = creditText;
+      imgWrap.appendChild(credit);
+    };
+    img.onerror = () => {};
+    img.src = src;
+  }
+
+  function tryINaturalist() {
+    fetch(`https://api.inaturalist.org/v1/taxa?q=${encodeURIComponent(c.name_en)}&per_page=1&rank=species`)
+      .then(r => r.json())
+      .then(data => {
+        const photo = data.results && data.results[0] && data.results[0].default_photo && data.results[0].default_photo.medium_url;
+        if (photo) showPhoto(photo, '📷 iNaturalist');
+      }).catch(() => {});
+  }
+
+  fetch(`https://en.wikipedia.org/w/index.php?action=query&titles=${encodeURIComponent(c.name_en)}&prop=pageimages&format=json&pithumbsize=600&origin=*`)
+    .then(r => r.json())
+    .then(data => {
+      const pages = data.query.pages;
+      const page  = pages[Object.keys(pages)[0]];
+      if (page && page.thumbnail) {
+        showPhoto(page.thumbnail.source, '📷 Wikipedia');
+      } else {
+        tryINaturalist();
+      }
+    }).catch(() => { tryINaturalist(); });
+
+  const badge = document.createElement('div');
+  badge.className = 'category-badge';
+  const catEmoji = {ほにゅうるい:'🐬',さかな:'🐟',かいそく:'🦀',なんたい:'🐙',はちゅうるい:'🐢',その他:'🌊'};
+  badge.textContent = (catEmoji[c.category] || '🌊') + ' ' + c.category;
+  imgWrap.appendChild(badge);
+
+  // 情報エリア
+  const info = document.createElement('div');
+  info.className = 'creature-info';
+
+  const nameJp = document.createElement('div');
+  nameJp.className = 'creature-name';
+  nameJp.textContent = c.emoji + ' ' + c.name_jp;
+
+  const nameEn = document.createElement('div');
+  nameEn.className = 'creature-name-en';
+  nameEn.textContent = c.name_en;
+
+  const desc = document.createElement('div');
+  desc.className = 'creature-desc';
+  desc.textContent = c.desc;
+
+  const tagsDiv = document.createElement('div');
+  tagsDiv.className = 'creature-tags';
+  c.tags.forEach(t => {
+    const span = document.createElement('span');
+    span.className = 'tag';
+    span.textContent = t;
+    tagsDiv.appendChild(span);
+  });
+
+  info.appendChild(nameJp);
+  info.appendChild(nameEn);
+  info.appendChild(desc);
+  info.appendChild(tagsDiv);
+  card.appendChild(imgWrap);
+  card.appendChild(info);
+  return card;
+}
+
+// =============================================
+//  イベント
+// =============================================
+document.getElementById('searchBtn').addEventListener('click', runSearch);
+document.getElementById('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(); });
+document.querySelectorAll('.chip').forEach(el => {
+  el.addEventListener('click', () => toggleChip(el));
+});
+
+// 泡アニメ
+(function createBubbles() {
+  const container = document.getElementById('bubbles');
+  for (let i = 0; i < 16; i++) {
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    const size = 8 + Math.random() * 45;
+    b.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;animation-duration:${7+Math.random()*12}s;animation-delay:${Math.random()*10}s;`;
+    container.appendChild(b);
+  }
+})();
+</script>
+</body>
+</html>
